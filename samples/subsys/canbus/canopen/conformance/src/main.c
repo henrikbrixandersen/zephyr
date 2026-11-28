@@ -16,9 +16,10 @@ LOG_MODULE_REGISTER(app, CONFIG_CANOPEN_LOG_LEVEL);
 
 struct canopen co;
 struct canopen_sdo_server sdo_server;
-struct canopen_nmt_state_callback cb;
+struct canopen_nmt_srv_state_callback cb;
 
-static void state_callback(struct canopen_nmt *nmt, struct canopen_nmt_state_callback *cb,
+static void state_callback(struct canopen_nmt_srv *srv,
+			   struct canopen_nmt_srv_state_callback *cb,
 			   enum canopen_nmt_state state, uint8_t node_id)
 {
 	LOG_INF("NMT state: %s, node-ID: %d", canopen_nmt_state_str(state), node_id);
@@ -44,9 +45,9 @@ int main(void)
 		return err;
 	}
 
-	canopen_nmt_init_state_callback(&cb, state_callback);
+	canopen_nmt_srv_init_state_callback(&cb, state_callback);
 
-	err = canopen_nmt_add_state_callback(&co.nmt, &cb);
+	err = canopen_nmt_srv_add_state_callback(&co.nmt_srv, &cb);
 	if (err != 0) {
 		LOG_ERR("failed to add NMT state callback (err %d)", err);
 		return err;

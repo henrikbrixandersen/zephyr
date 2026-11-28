@@ -36,16 +36,16 @@ enum node_control_cs {
 
 /* Structure for capturing NMT FSA state transitions */
 struct state_transition_capture {
-	struct canopen_nmt *nmt;
-	struct canopen_nmt_state_callback *cb;
+	struct canopen_nmt_srv *srv;
+	struct canopen_nmt_srv_state_callback *cb;
 	enum canopen_nmt_state state;
 	uint8_t node_id;
 };
 
 /* Global variables */
-static struct canopen_nmt dut;
+static struct canopen_nmt_srv dut;
 static const struct device *const fake_can_dev = DEVICE_DT_GET(DT_NODELABEL(fake_can));
-static struct canopen_nmt_state_callback state_transition_cb;
+static struct canopen_nmt_srv_state_callback state_transition_cb;
 K_MSGQ_DEFINE(state_transition_queue, sizeof(struct state_transition_capture),
 	      MAX_STATE_TRANSITIONS, 1);
 static struct can_frame frame_capture;
@@ -99,12 +99,13 @@ static void install_fake_can_delegates(void)
 	fake_can_send_fake.custom_fake = fake_can_send_delegate;
 }
 
-static void state_transition_capture(struct canopen_nmt *nmt, struct canopen_nmt_state_callback *cb,
+static void state_transition_capture(struct canopen_nmt_srv *srv,
+				     struct canopen_nmt_srv_state_callback *cb,
 				     enum canopen_nmt_state state, uint8_t node_id)
 {
 	struct state_transition_capture capture;
 
-	capture.nmt = nmt;
+	capture.srv = srv;
 	capture.cb = cb;
 	capture.state = state;
 	capture.node_id = node_id;
@@ -123,7 +124,7 @@ static void verify_state_transitions(enum canopen_nmt_state *transitions, uint8_
 		zassert_ok(k_msgq_get(&state_transition_queue, &capture,
 				      K_MSEC(STATE_TRANSITION_TIMEOUT_MS)));
 
-		zassert_equal_ptr(capture.nmt, &dut);
+		zassert_equal_ptr(capture.srv, &dut);
 		zassert_equal_ptr(capture.cb, &state_transition_cb);
 		zassert_equal(capture.node_id, NODE_ID);
 		zassert_equal(capture.state, transitions[i], "expected %s, captured %s",
@@ -136,8 +137,8 @@ static void verify_state_transitions(enum canopen_nmt_state *transitions, uint8_
 	}
 
 	/* verify that there are no more queued transitions */
-	zassert_not_ok(k_msgq_get(&state_transition_queue, &capture,
-				  K_MSEC(STATE_TRANSITION_TIMEOUT_MS)));
+	zassert_not_ok(
+		k_msgq_get(&state_transition_queue, &capture, K_MSEC(STATE_TRANSITION_TIMEOUT_MS)));
 
 	if (boot_up_expected) {
 		/* Verify boot-up write took place */
@@ -197,19 +198,19 @@ static void node_control_local(enum node_control_cs cs)
 
 	switch (cs) {
 	case NODE_CONTROL_CS_START:
-		zassert_ok(canopen_nmt_start(&dut));
+		zassert_ok(canopen_nmt_srv_start(&dut));
 		break;
 	case NODE_CONTROL_CS_STOP:
-		zassert_ok(canopen_nmt_stop(&dut));
+		zassert_ok(canopen_nmt_srv_stop(&dut));
 		break;
 	case NODE_CONTROL_CS_ENTER_PRE_OPERATIONAL:
-		zassert_ok(canopen_nmt_enter_pre_operational(&dut));
+		zassert_ok(canopen_nmt_srv_enter_pre_operational(&dut));
 		break;
 	case NODE_CONTROL_CS_RESET_NODE:
-		zassert_ok(canopen_nmt_reset_node(&dut));
+		zassert_ok(canopen_nmt_srv_reset_node(&dut));
 		break;
 	case NODE_CONTROL_CS_RESET_COMMUNICATION:
-		zassert_ok(canopen_nmt_reset_communication(&dut));
+		zassert_ok(canopen_nmt_srv_reset_communication(&dut));
 		break;
 	default:
 		zassert_unreachable();
@@ -330,7 +331,7 @@ static void test_node_control(enum node_control_protocol protocol)
 /**
  * @brief Verify NMT FSA transitions using local control.
  */
-ZTEST(canopen_nmt_fsa, test_local_control)
+ZTEST(canopen_nmt_srv_fsa, test_local_control)
 {
 	test_node_control(NODE_CONTROL_PROTOCOL_LOCAL);
 }
@@ -338,7 +339,7 @@ ZTEST(canopen_nmt_fsa, test_local_control)
 /**
  * @brief Verify NMT FSA transitions using remote control by CANopen node-ID.
  */
-ZTEST(canopen_nmt_fsa, test_remote_control_node_id)
+ZTEST(canopen_nmt_srv_fsa, test_remote_control_node_id)
 {
 	test_node_control(NODE_CONTROL_PROTOCOL_REMOTE_NODE_ID);
 }
@@ -346,7 +347,7 @@ ZTEST(canopen_nmt_fsa, test_remote_control_node_id)
 /**
  * @brief Verify NMT FSA transitions using remote control by CANopen NMT broadcast.
  */
-ZTEST(canopen_nmt_fsa, test_remote_control_broadcast)
+ZTEST(canopen_nmt_srv_fsa, test_remote_control_broadcast)
 {
 	test_node_control(NODE_CONTROL_PROTOCOL_REMOTE_BROADCAST);
 }
@@ -354,7 +355,7 @@ ZTEST(canopen_nmt_fsa, test_remote_control_broadcast)
 /**
  * @brief Verify NMT FSA transitions when boot-up write receives a delayed CAN ACK.
  */
-ZTEST(canopen_nmt_fsa, test_boot_up_write_delayed_ack)
+ZTEST(canopen_nmt_srv_fsa, test_boot_up_write_delayed_ack)
 {
 	enum canopen_nmt_state transitions[] = {
 		CANOPEN_NMT_STATE_INITIALISATION,
@@ -364,7 +365,7 @@ ZTEST(canopen_nmt_fsa, test_boot_up_write_delayed_ack)
 
 	frame_capture_no_ack = true;
 
-	zassert_ok(canopen_nmt_reset_node(&dut));
+	zassert_ok(canopen_nmt_srv_reset_node(&dut));
 	verify_state_transitions(transitions, ARRAY_SIZE(transitions));
 
 	/* Emulate boot-up write CAN frame ACK */
@@ -376,7 +377,7 @@ ZTEST(canopen_nmt_fsa, test_boot_up_write_delayed_ack)
 /**
  * @brief Verify NMT FSA transitions when boot-up write receives no CAN ACK.
  */
-ZTEST(canopen_nmt_fsa, test_boot_up_write_no_ack)
+ZTEST(canopen_nmt_srv_fsa, test_boot_up_write_no_ack)
 {
 	enum canopen_nmt_state transitions1[] = {
 		CANOPEN_NMT_STATE_INITIALISATION,
@@ -390,13 +391,13 @@ ZTEST(canopen_nmt_fsa, test_boot_up_write_no_ack)
 
 	frame_capture_no_ack = true;
 
-	zassert_ok(canopen_nmt_reset_node(&dut));
+	zassert_ok(canopen_nmt_srv_reset_node(&dut));
 	verify_state_transitions(transitions1, ARRAY_SIZE(transitions1));
 
-	zassert_ok(canopen_nmt_reset_node(&dut));
+	zassert_ok(canopen_nmt_srv_reset_node(&dut));
 	verify_state_transitions(transitions1, ARRAY_SIZE(transitions1));
 
-	zassert_ok(canopen_nmt_reset_communication(&dut));
+	zassert_ok(canopen_nmt_srv_reset_communication(&dut));
 	verify_state_transitions(transitions2, ARRAY_SIZE(transitions2));
 
 	/* Emulate boot-up write CAN frame ACK */
@@ -408,12 +409,12 @@ ZTEST(canopen_nmt_fsa, test_boot_up_write_no_ack)
 /**
  * @brief Verify NMT FSA transitions when boot-up write returns error.
  */
-ZTEST(canopen_nmt_fsa, test_boot_up_write_error)
+ZTEST(canopen_nmt_srv_fsa, test_boot_up_write_error)
 {
 	/* TODO: test boot-up write with error and retransmission attempt */
 }
 
-static void *canopen_nmt_fsa_setup(void)
+static void *canopen_nmt_srv_fsa_setup(void)
 {
 	enum canopen_nmt_state transitions[] = {
 		CANOPEN_NMT_STATE_INITIALISATION,
@@ -427,20 +428,20 @@ static void *canopen_nmt_fsa_setup(void)
 
 	install_fake_can_delegates();
 
-	zassert_ok(canopen_nmt_init(&dut, fake_can_dev, NODE_ID));
+	zassert_ok(canopen_nmt_srv_init(&dut, fake_can_dev, NODE_ID));
 	zassert_equal(fake_can_add_rx_filter_fake.call_count, 1);
 
-	canopen_nmt_init_state_callback(&state_transition_cb, state_transition_capture);
-	zassert_ok(canopen_nmt_add_state_callback(&dut, &state_transition_cb));
+	canopen_nmt_srv_init_state_callback(&state_transition_cb, state_transition_capture);
+	zassert_ok(canopen_nmt_srv_add_state_callback(&dut, &state_transition_cb));
 
 	/* CiA 301, figure 48, transitions (1) and (2) */
-	zassert_ok(canopen_nmt_enable(&dut));
+	zassert_ok(canopen_nmt_srv_enable(&dut));
 	verify_state_transitions(transitions, ARRAY_SIZE(transitions));
 
 	return NULL;
 }
 
-static void canopen_nmt_fsa_before(void *fixture)
+static void canopen_nmt_srv_fsa_before(void *fixture)
 {
 	k_msgq_purge(&state_transition_queue);
 
@@ -452,4 +453,5 @@ static void canopen_nmt_fsa_before(void *fixture)
 	install_fake_can_delegates();
 }
 
-ZTEST_SUITE(canopen_nmt_fsa, NULL, canopen_nmt_fsa_setup, canopen_nmt_fsa_before, NULL, NULL);
+ZTEST_SUITE(canopen_nmt_srv_fsa, NULL, canopen_nmt_srv_fsa_setup, canopen_nmt_srv_fsa_before, NULL,
+	    NULL);

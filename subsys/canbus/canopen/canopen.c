@@ -35,7 +35,7 @@ int canopen_init(struct canopen *co, const struct canopen_od *od, const struct d
 
 	co->od = od;
 
-	err = canopen_nmt_init(&co->nmt, can, node_id);
+	err = canopen_nmt_srv_init(&co->nmt_srv, can, node_id);
 	if (err != 0) {
 		LOG_ERR("failed to initialize CANopen NMT FSA (err %d)", err);
 		return err;
@@ -79,5 +79,5 @@ int canopen_enable(struct canopen *co)
 	}
 #endif /* CONFIG_CANOPEN_INDICATORS */
 
-	return canopen_nmt_enable(&co->nmt);
+	return canopen_nmt_srv_enable(&co->nmt_srv);
 }

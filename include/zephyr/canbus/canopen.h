@@ -51,8 +51,8 @@ K_DEDICATED_WORK_QUEUE_DECLARE(canopen, CANOPEN);
 struct canopen {
 	/** Pointer to the object dictionary. */
 	const struct canopen_od *od;
-	/** Network Management (NMT) object. */
-	struct canopen_nmt nmt;
+	/** Network Management (NMT) server object. */
+	struct canopen_nmt_srv nmt_srv;
 	/** Pointer to array of Service Data Object (SDO) objects. */
 	struct canopen_sdo_server *sdo_servers;
 	/** Number of SDO objects. */
