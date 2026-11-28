@@ -34,7 +34,7 @@ LOG_MODULE_REGISTER(canopen_nmt, CONFIG_CANOPEN_LOG_LEVEL);
 #define CANOPEN_NMT_BOOT_UP_DLC         1U
 
 enum canopen_nmt_srv_state_internal {
-	/* Internal state for performing the boot-up write */
+	/* Internal NMT server state for performing the boot-up write */
 	CANOPEN_NMT_SRV_STATE_INTERNAL_BOOT_UP_WRITE = CANOPEN_NMT_STATE_STOPPED + 1U,
 };
 
