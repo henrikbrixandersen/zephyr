@@ -77,13 +77,24 @@ int canopen_init(struct canopen *co, const struct canopen_od *od, const struct d
 /**
  * @brief Enable the CANopen protocol stack
  *
- * Enable the CANopen protocol stack. This will start the NMT finite-state
- * automaton (FSA) and start processing CANopen SDO writes.
+ * Enable the CANopen protocol stack. This will start the NMT finite-state automaton (FSA) and start
+ * processing CANopen SDO writes.
  *
  * @param co Pointer to the CANopen protocol structure.
  * @return 0 on success, negative errno value on failure.
  */
 int canopen_enable(struct canopen *co);
+
+/**
+ * @brief Disable the CANopen protocol stack
+ *
+ * Disable the CANopen protocol stack. This will stop processing CANopen SDO writes and stop the NMT
+ * finite-state automaton (FSA).
+ *
+ * @param co Pointer to the CANopen protocol structure.
+ * @return 0 on success, negative errno value on failure.
+ */
+int canopen_disable(struct canopen *co);
 
 /**
  * @}

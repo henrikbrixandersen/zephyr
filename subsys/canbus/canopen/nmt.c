@@ -394,6 +394,11 @@ int canopen_nmt_srv_enable(struct canopen_nmt_srv *srv)
 	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_POWER_ON);
 }
 
+int canopen_nmt_srv_disable(struct canopen_nmt_srv *srv)
+{
+	/* TODO */
+}
+
 int canopen_nmt_srv_reset_node(struct canopen_nmt_srv *srv)
 {
 	__ASSERT_NO_MSG(srv != NULL);

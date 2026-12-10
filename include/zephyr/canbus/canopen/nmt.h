@@ -169,6 +169,16 @@ int canopen_nmt_srv_init(struct canopen_nmt_srv *srv, const struct device *can, 
 int canopen_nmt_srv_enable(struct canopen_nmt_srv *srv);
 
 /**
+ * @brief Disable CANopen NMT server object
+ *
+ * Disable the CANopen NMT server object.
+ *
+ * @param srv Pointer to the CANopen NMT server object.
+ * @return 0 on success, negative errno on failure.
+ */
+int canopen_nmt_srv_disable(struct canopen_nmt_srv *srv);
+
+/**
  * @brief Initialize a CANopen NMT state callback
  *
  * @param callback Pointer to the CANopen NMT state callback

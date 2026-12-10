@@ -304,6 +304,17 @@ resubmit:
 	}
 }
 
+
+int canopen_sdo_srv_enable(struct canopen_sdo_srv *srv)
+{
+	/* TODO */
+}
+
+int canopen_sdo_srv_disable(struct canopen_sdo_srv *srv)
+{
+	/* TODO */
+}
+
 int canopen_sdo_srv_init(struct canopen_sdo_srv *srv, const struct device *can, uint8_t sdo_number)
 {
 	struct can_filter filter;

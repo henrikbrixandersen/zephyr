@@ -156,6 +156,26 @@ struct canopen_sdo_srv {
 int canopen_sdo_srv_init(struct canopen_sdo_srv *srv, const struct device *can, uint8_t sdo_number);
 
 /**
+ * @brief Enable CANopen SDO server
+ *
+ * Enable CANopen SDO server.
+ *
+ * @param srv Pointer to the CANopen SDO server.
+ * @retval 0 on success, negative errno value on failure.
+ */
+int canopen_sdo_srv_enable(struct canopen_sdo_srv *srv);
+
+/**
+ * @brief Disable CANopen SDO server
+ *
+ * Disable CANopen SDO server.
+ *
+ * @param srv Pointer to the CANopen SDO server.
+ * @retval 0 on success, negative errno value on failure.
+ */
+int canopen_sdo_srv_disable(struct canopen_sdo_srv *srv);
+
+/**
  * @brief Get the description of a CANopen SDO abort code
  *
  * @param abort_code CANopen SDO abort code which description should be returned.

@@ -59,3 +59,8 @@ int canopen_enable(struct canopen *co)
 {
 	return canopen_nmt_srv_enable(&co->nmt_srv);
 }
+
+int canopen_disable(struct canopen *co)
+{
+	/* TODO */
+}
