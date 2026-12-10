@@ -15,7 +15,6 @@
 LOG_MODULE_REGISTER(app, CONFIG_CANOPEN_LOG_LEVEL);
 
 struct canopen co;
-struct canopen_sdo_srv sdo_srv;
 struct canopen_nmt_srv_state_callback cb;
 
 static void state_callback(struct canopen_nmt_srv *srv, struct canopen_nmt_srv_state_callback *cb,
@@ -33,10 +32,6 @@ int main(void)
 		LOG_ERR_DEVICE_NOT_READY(can);
 		return -ENODEV;
 	}
-
-	/* TODO: use macro */
-	co.sdo_servers = &sdo_srv;
-	co.num_sdo_servers = 1U;
 
 	err = canopen_init(&co, &objdict, can, CONFIG_SAMPLE_CANOPEN_NODE_ID);
 	if (err != 0) {

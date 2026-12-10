@@ -53,10 +53,8 @@ struct canopen {
 	const struct canopen_od *od;
 	/** Network Management (NMT) server object. */
 	struct canopen_nmt_srv nmt_srv;
-	/** Pointer to array of Service Data Object (SDO) objects. */
-	struct canopen_sdo_srv *sdo_servers;
-	/** Number of SDO objects. */
-	uint8_t num_sdo_servers;
+	/** Array of Service Data Object (SDO) objects. */
+	struct canopen_sdo_srv sdo_servers[CONFIG_CANOPEN_SDO_SERVER_MAX_INSTANCES];
 #ifdef CONFIG_CANOPEN_INDICATORS
 	struct canopen_indicators indicators;
 #endif /* CONFIG_CANOPEN_INDICATORS */

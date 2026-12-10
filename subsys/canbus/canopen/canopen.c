@@ -40,9 +40,10 @@ int canopen_init(struct canopen *co, const struct canopen_od *od, const struct d
 		return err;
 	}
 
-	for (int i = 0; i < co->num_sdo_servers; i++) {
+	for (int i = 0; i < ARRAY_SIZE(co->sdo_servers); i++) {
 		uint8_t sdo_number = i + 1U;
 
+		/* TODO: handle unsupported SDO servers gracefully */
 		err = canopen_sdo_srv_init(&co->sdo_servers[i], can, sdo_number);
 		if (err != 0) {
 			LOG_ERR("failed to initialize CANopen SDO server %d (err %d)", sdo_number,
