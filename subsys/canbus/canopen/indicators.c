@@ -337,6 +337,11 @@ int canopen_indicators_enable(struct canopen_indicators *indicators)
 	return 0;
 }
 
+int canopen_indicators_disable(struct canopen_indicators *indicators)
+{
+	/* TODO */
+}
+
 #ifdef CONFIG_CANOPEN_INDICATORS_MULTICOLOR_LED_SUPPORT
 static int canopen_indicators_init_color_map(struct canopen_indicators_led *led, uint8_t color)
 {

@@ -217,6 +217,16 @@ int canopen_indicators_init(struct canopen_indicators *indicators,
 int canopen_indicators_enable(struct canopen_indicators *indicators);
 
 /**
+ * @brief Disable CANopen Indicators
+ *
+ * Disable the CANopen Indicators.
+ *
+ * @param indicators Pointer to the CANopen indicators.
+ * @return 0 on success, negative errno value on failure.
+ */
+int canopen_indicators_disable(struct canopen_indicators *indicators);
+
+/**
  * @brief Set the state of a CANopen indicator LED
  *
  * @param indicators Pointer to the CANopen indicators.
