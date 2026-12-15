@@ -40,8 +40,10 @@ enum canopen_nmt_srv_state_internal {
 
 /* NMT events (CiA 301, figure 48) */
 enum canopen_nmt_event {
-	/* Power on or hardware reset, transition (1) */
-	CANOPEN_NMT_EVENT_POWER_ON,
+	/* Reset or power-off event, transition (1) */
+	CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF,
+	/* NMT sub-state initialising finished, transition (15) */
+	CANOPEN_NMT_EVENT_INITIALISING_FINISHED,
 	/* NMT service start node indication, transition (3),(6) */
 	CANOPEN_NMT_EVENT_START,
 	/* NMT boot-up write ACK received */
@@ -144,10 +146,26 @@ static void canopen_nmt_srv_state_initialising_entry(void *obj)
 	LOG_DBG("Initialising");
 
 	canopen_nmt_srv_fire_state_callbacks(srv, CANOPEN_NMT_STATE_INITIALISING);
-
-	/* CiA 301, figure 49, transition (15) */
-	smf_set_state(SMF_CTX(srv), &canopen_nmt_srv_states[CANOPEN_NMT_STATE_RESET_APPLICATION]);
 }
+
+static enum smf_state_result canopen_nmt_srv_state_initialising_run(void *obj)
+{
+	struct canopen_nmt_srv *srv = obj;
+
+	switch (srv->event) {
+	case CANOPEN_NMT_EVENT_INITIALISING_FINISHED:
+		/* CiA 301, figure 49, transition (15) */
+		smf_set_state(SMF_CTX(srv),
+			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_RESET_APPLICATION]);
+		break;
+	default:
+		return SMF_EVENT_PROPAGATE;
+	}
+
+	return SMF_EVENT_HANDLED;
+}
+
+/* TODO: respond to _disable() in sub-states run() - or change _enable() + _disable() completely */
 
 static void canopen_nmt_srv_state_reset_application_entry(void *obj)
 {
@@ -225,6 +243,11 @@ static enum smf_state_result canopen_nmt_srv_state_internal_boot_up_write_run(vo
 		smf_set_state(SMF_CTX(srv),
 			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_RESET_COMMUNICATION]);
 		break;
+	case CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF:
+		/* CiA 301, figure 48, transition (1) */
+		smf_set_state(SMF_CTX(srv),
+			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISATION]);
+		break;
 	default:
 		return SMF_EVENT_PROPAGATE;
 	}
@@ -263,6 +286,11 @@ static enum smf_state_result canopen_nmt_srv_state_pre_operational_run(void *obj
 		/* CiA 301, figure 48, transition (14) */
 		smf_set_state(SMF_CTX(srv),
 			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_RESET_COMMUNICATION]);
+		break;
+	case CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF:
+		/* CiA 301, figure 48, transition (1) */
+		smf_set_state(SMF_CTX(srv),
+			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISATION]);
 		break;
 	default:
 		return SMF_EVENT_PROPAGATE;
@@ -304,6 +332,11 @@ static enum smf_state_result canopen_nmt_srv_state_operational_run(void *obj)
 		smf_set_state(SMF_CTX(srv),
 			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_RESET_COMMUNICATION]);
 		break;
+	case CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF:
+		/* CiA 301, figure 48, transition (1) */
+		smf_set_state(SMF_CTX(srv),
+			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISATION]);
+		break;
 	default:
 		return SMF_EVENT_PROPAGATE;
 	}
@@ -344,6 +377,11 @@ static enum smf_state_result canopen_nmt_srv_state_stopped_run(void *obj)
 		smf_set_state(SMF_CTX(srv),
 			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_RESET_COMMUNICATION]);
 		break;
+	case CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF:
+		/* CiA 301, figure 48, transition (1) */
+		smf_set_state(SMF_CTX(srv),
+			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISATION]);
+		break;
 	default:
 		return SMF_EVENT_PROPAGATE;
 	}
@@ -359,7 +397,8 @@ static const struct smf_state canopen_nmt_srv_states[] = {
 				 &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISING]),
 	/* Initialising (Initialisation sub-state) */
 	[CANOPEN_NMT_STATE_INITIALISING] =
-		SMF_CREATE_STATE(canopen_nmt_srv_state_initialising_entry, NULL, NULL,
+		SMF_CREATE_STATE(canopen_nmt_srv_state_initialising_entry,
+				 canopen_nmt_srv_state_initialising_run, NULL,
 				 &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISATION], NULL),
 	/* Reset Application (Initialisation sub-state) */
 	[CANOPEN_NMT_STATE_RESET_APPLICATION] =
@@ -370,9 +409,10 @@ static const struct smf_state canopen_nmt_srv_states[] = {
 		SMF_CREATE_STATE(canopen_nmt_srv_state_reset_communication_entry, NULL, NULL,
 				 &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISATION], NULL),
 	/* Boot-up write (internal state) */
-	[CANOPEN_NMT_SRV_STATE_INTERNAL_BOOT_UP_WRITE] = SMF_CREATE_STATE(
-		canopen_nmt_srv_state_internal_boot_up_write_entry,
-		canopen_nmt_srv_state_internal_boot_up_write_run, NULL, NULL, NULL),
+	[CANOPEN_NMT_SRV_STATE_INTERNAL_BOOT_UP_WRITE] =
+		SMF_CREATE_STATE(canopen_nmt_srv_state_internal_boot_up_write_entry,
+				 canopen_nmt_srv_state_internal_boot_up_write_run, NULL, NULL,
+				 NULL),
 	/* Pre-operational */
 	[CANOPEN_NMT_STATE_PRE_OPERATIONAL] =
 		SMF_CREATE_STATE(canopen_nmt_srv_state_pre_operational_entry,
@@ -391,14 +431,14 @@ int canopen_nmt_srv_enable(struct canopen_nmt_srv *srv)
 {
 	__ASSERT_NO_MSG(srv != NULL);
 
-	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_POWER_ON);
+	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_INITIALISING_FINISHED);
 }
 
 int canopen_nmt_srv_disable(struct canopen_nmt_srv *srv)
 {
-	/* TODO */
+	__ASSERT_NO_MSG(srv != NULL);
 
-	return 0;
+	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF);
 }
 
 int canopen_nmt_srv_reset_node(struct canopen_nmt_srv *srv)
@@ -498,16 +538,10 @@ static void canopen_nmt_srv_eventq_triggered_work_handler(struct k_work *work)
 		goto resubmit;
 	}
 
-	if (srv->event == CANOPEN_NMT_EVENT_POWER_ON) {
-		/* CiA 301, figure 48, transition (1) */
-		smf_set_initial(SMF_CTX(srv),
-				&canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISATION]);
-	} else {
-		err = smf_run_state(SMF_CTX(srv));
-		if (err != 0) {
-			LOG_ERR("NMT finite-state machine terminated (err %d)", err);
-			goto resubmit;
-		}
+	err = smf_run_state(SMF_CTX(srv));
+	if (err != 0) {
+		LOG_ERR("NMT finite-state machine terminated (err %d)", err);
+		goto resubmit;
 	}
 
 resubmit:
@@ -582,6 +616,9 @@ int canopen_nmt_srv_init(struct canopen_nmt_srv *srv, const struct device *can, 
 			  K_POLL_MODE_NOTIFY_ONLY, &srv->eventq);
 
 	k_work_poll_init(&srv->eventq_work, canopen_nmt_srv_eventq_triggered_work_handler);
+
+	/* CiA 301, figure 48, transition (1) */
+	smf_set_initial(SMF_CTX(srv), &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISATION]);
 
 	err = canopen_work_poll_submit(&srv->eventq_work, srv->eventq_poll_events,
 				       ARRAY_SIZE(srv->eventq_poll_events), K_FOREVER);
