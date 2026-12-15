@@ -353,6 +353,28 @@ ZTEST(canopen_nmt_srv_fsa, test_remote_control_broadcast)
 }
 
 /**
+ * @brief Verify NMT FSA transitions when disabling/re-enabling the NMT server.
+ */
+ZTEST(canopen_nmt_srv_fsa, test_disable_enable)
+{
+	enum canopen_nmt_state transitions1[] = {
+		CANOPEN_NMT_STATE_INITIALISATION,
+		CANOPEN_NMT_STATE_INITIALISING,
+	};
+	enum canopen_nmt_state transitions2[] = {
+		CANOPEN_NMT_STATE_RESET_APPLICATION,
+		CANOPEN_NMT_STATE_RESET_COMMUNICATION,
+		CANOPEN_NMT_STATE_PRE_OPERATIONAL,
+	};
+
+	zassert_ok(canopen_nmt_srv_disable(&dut));
+	verify_state_transitions(transitions1, ARRAY_SIZE(transitions1));
+
+	zassert_ok(canopen_nmt_srv_enable(&dut));
+	verify_state_transitions(transitions2, ARRAY_SIZE(transitions2));
+}
+
+/**
  * @brief Verify NMT FSA transitions when boot-up write receives a delayed CAN ACK.
  */
 ZTEST(canopen_nmt_srv_fsa, test_boot_up_write_delayed_ack)
@@ -417,8 +439,6 @@ ZTEST(canopen_nmt_srv_fsa, test_boot_up_write_error)
 static void *canopen_nmt_srv_fsa_setup(void)
 {
 	enum canopen_nmt_state transitions[] = {
-		CANOPEN_NMT_STATE_INITIALISATION,
-		CANOPEN_NMT_STATE_INITIALISING,
 		CANOPEN_NMT_STATE_RESET_APPLICATION,
 		CANOPEN_NMT_STATE_RESET_COMMUNICATION,
 		CANOPEN_NMT_STATE_PRE_OPERATIONAL,
