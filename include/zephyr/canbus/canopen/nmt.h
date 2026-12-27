@@ -161,7 +161,7 @@ int canopen_nmt_srv_init(struct canopen_nmt_srv *srv, const struct device *can, 
 /**
  * @brief Enable CANopen NMT server object
  *
- * Enable the CANopen NMT server object.
+ * Enqueue an event for the local CANopen NMT server object to asynchronously enable itself.
  *
  * @param srv Pointer to the CANopen NMT server object.
  * @return 0 on success, negative errno on failure.
@@ -171,7 +171,7 @@ int canopen_nmt_srv_enable(struct canopen_nmt_srv *srv);
 /**
  * @brief Disable CANopen NMT server object
  *
- * Disable the CANopen NMT server object.
+ * Enqueue an event for the local CANopen NMT server object to asynchronously disable itself.
  *
  * @param srv Pointer to the CANopen NMT server object.
  * @return 0 on success, negative errno on failure.

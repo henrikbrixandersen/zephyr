@@ -46,9 +46,9 @@ enum canopen_nmt_event {
 	CANOPEN_NMT_EVENT_INITIALISING_FINISHED,
 	/* NMT service start node indication, transition (3),(6) */
 	CANOPEN_NMT_EVENT_START,
-	/* NMT boot-up write ACK received */
+	/* NMT boot-up write ACK received (internal event) */
 	CANOPEN_NMT_EVENT_BOOT_UP_WRITE_ACK,
-	/* NMT boot-up write error */
+	/* NMT boot-up write error (internal event) */
 	CANOPEN_NMT_EVENT_BOOT_UP_WRITE_ERROR,
 	/* NMT service enter pre-operational indication, transitions (4),(7) */
 	CANOPEN_NMT_EVENT_ENTER_PRE_OPERATIONAL,
@@ -102,7 +102,7 @@ static void canopen_nmt_srv_fire_state_callbacks(struct canopen_nmt_srv *srv,
 	k_spin_unlock(&srv->callback_lock, key);
 }
 
-static int canopen_nmt_srv_event_enqueue(struct canopen_nmt_srv *srv, canopen_nmt_event_t event)
+static int canopen_nmt_srv_enqueue_event(struct canopen_nmt_srv *srv, canopen_nmt_event_t event)
 {
 	int err;
 
@@ -121,10 +121,10 @@ static void canopen_nmt_srv_boot_up_write_tx_callback(const struct device *dev, 
 	struct canopen_nmt_srv *srv = user_data;
 
 	if (error == 0) {
-		(void)canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_BOOT_UP_WRITE_ACK);
+		(void)canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_BOOT_UP_WRITE_ACK);
 	} else {
 		LOG_WRN("failed to perform boot-up write (err %d)", error);
-		(void)canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_BOOT_UP_WRITE_ERROR);
+		(void)canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_BOOT_UP_WRITE_ERROR);
 	}
 }
 
@@ -427,53 +427,39 @@ static const struct smf_state canopen_nmt_srv_states[] = {
 				 canopen_nmt_srv_state_stopped_run, NULL, NULL, NULL),
 };
 
-int canopen_nmt_srv_enable(struct canopen_nmt_srv *srv)
-{
-	__ASSERT_NO_MSG(srv != NULL);
-
-	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_INITIALISING_FINISHED);
-}
-
-int canopen_nmt_srv_disable(struct canopen_nmt_srv *srv)
-{
-	__ASSERT_NO_MSG(srv != NULL);
-
-	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF);
-}
-
 int canopen_nmt_srv_reset_node(struct canopen_nmt_srv *srv)
 {
 	__ASSERT_NO_MSG(srv != NULL);
 
-	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_RESET_NODE);
+	return canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_RESET_NODE);
 }
 
 int canopen_nmt_srv_reset_communication(struct canopen_nmt_srv *srv)
 {
 	__ASSERT_NO_MSG(srv != NULL);
 
-	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_RESET_COMMUNICATION);
+	return canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_RESET_COMMUNICATION);
 }
 
 int canopen_nmt_srv_enter_pre_operational(struct canopen_nmt_srv *srv)
 {
 	__ASSERT_NO_MSG(srv != NULL);
 
-	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_ENTER_PRE_OPERATIONAL);
+	return canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_ENTER_PRE_OPERATIONAL);
 }
 
 int canopen_nmt_srv_start(struct canopen_nmt_srv *srv)
 {
 	__ASSERT_NO_MSG(srv != NULL);
 
-	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_START);
+	return canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_START);
 }
 
 int canopen_nmt_srv_stop(struct canopen_nmt_srv *srv)
 {
 	__ASSERT_NO_MSG(srv != NULL);
 
-	return canopen_nmt_srv_event_enqueue(srv, CANOPEN_NMT_EVENT_STOP);
+	return canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_STOP);
 }
 
 static void canopen_nmt_srv_node_control_callback(const struct device *can, struct can_frame *frame,
@@ -499,7 +485,7 @@ static void canopen_nmt_srv_node_control_callback(const struct device *can, stru
 		return;
 	}
 
-	switch (frame->data[0]) {
+	switch (cs) {
 	case CANOPEN_NMT_NODE_CONTROL_CS_START:
 		err = canopen_nmt_srv_start(srv);
 		break;
@@ -591,6 +577,20 @@ unlock:
 	k_spin_unlock(&srv->callback_lock, key);
 
 	return err;
+}
+
+int canopen_nmt_srv_enable(struct canopen_nmt_srv *srv)
+{
+	__ASSERT_NO_MSG(srv != NULL);
+
+	return canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_INITIALISING_FINISHED);
+}
+
+int canopen_nmt_srv_disable(struct canopen_nmt_srv *srv)
+{
+	__ASSERT_NO_MSG(srv != NULL);
+
+	return canopen_nmt_srv_enqueue_event(srv, CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF);
 }
 
 int canopen_nmt_srv_init(struct canopen_nmt_srv *srv, const struct device *can, uint8_t node_id)
