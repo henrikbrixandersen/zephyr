@@ -139,6 +139,23 @@ static void canopen_nmt_srv_state_initialisation_entry(void *obj)
 	/* TODO: call can_stop() */
 }
 
+static enum smf_state_result canopen_nmt_srv_state_initialisation_run(void *obj)
+{
+	struct canopen_nmt_srv *srv = obj;
+
+	switch (srv->event) {
+	case CANOPEN_NMT_EVENT_RESET_OR_POWER_OFF:
+		/* CiA 301, figure 48, transition (1) */
+		smf_set_state(SMF_CTX(srv),
+			      &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISING]);
+		break;
+	default:
+		return SMF_EVENT_PROPAGATE;
+	}
+
+	return SMF_EVENT_HANDLED;
+}
+
 static void canopen_nmt_srv_state_initialising_entry(void *obj)
 {
 	struct canopen_nmt_srv *srv = obj;
@@ -393,7 +410,8 @@ static enum smf_state_result canopen_nmt_srv_state_stopped_run(void *obj)
 static const struct smf_state canopen_nmt_srv_states[] = {
 	/* Initialisation parent state */
 	[CANOPEN_NMT_STATE_INITIALISATION] =
-		SMF_CREATE_STATE(canopen_nmt_srv_state_initialisation_entry, NULL, NULL, NULL,
+		SMF_CREATE_STATE(canopen_nmt_srv_state_initialisation_entry,
+				 canopen_nmt_srv_state_initialisation_run, NULL, NULL,
 				 &canopen_nmt_srv_states[CANOPEN_NMT_STATE_INITIALISING]),
 	/* Initialising (Initialisation sub-state) */
 	[CANOPEN_NMT_STATE_INITIALISING] =
